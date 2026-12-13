@@ -1,0 +1,39 @@
+format_version: "13"
+default_step_lib_source: https://github.com/bitrise-io/bitrise-steplib.git
+project_type: flutter
+
+# Builds an unsigned iOS release (.ipa) on a hosted Mac. The IPA is signed
+# later on the user's own PC with Sideloadly and their own Apple ID, so no
+# certificates or provisioning profiles are stored here.
+workflows:
+  ios-unsigned:
+    envs:
+      - FLUTTER_VERSION: 3.42.0-0.4.pre
+    steps:
+      - git-clone@8: {}
+      - script@1:
+          title: Install Flutter
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euxo pipefail
+                git clone --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$HOME/flutter-sdk"
+                envman add --key PATH --value "$HOME/flutter-sdk/bin:$PATH"
+                "$HOME/flutter-sdk/bin/flutter" --version
+      - script@1:
+          title: Build unsigned IPA
+          inputs:
+            - content: |-
+                #!/usr/bin/env bash
+                set -euxo pipefail
+                flutter pub get
+                flutter build ios --release --no-codesign
+                mkdir -p Payload
+                cp -R build/ios/iphoneos/Runner.app Payload/
+                zip -qr "$BITRISE_DEPLOY_DIR/cholpon-unsigned.ipa" Payload
+                ls -la "$BITRISE_DEPLOY_DIR"
+      - deploy-to-bitrise-io@2: {}
+    meta:
+      bitrise.io:
+        stack: osx-xcode-latest-stable
+        machine_type_id: g2.mac.medium
