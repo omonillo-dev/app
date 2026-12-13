@@ -35,6 +35,8 @@ workflows:
                 flutter build ios --release --no-codesign
                 mkdir -p Payload
                 cp -R build/ios/iphoneos/Runner.app Payload/
-                zip -qr "$BITRISE_DEPLOY_DIR/cholpon-unsigned.ipa" Payload
+                zip -qr cholpon-unsigned.ipa Payload
+                # Bitrise refuses to publish an unsigned .ipa, so ship it zipped.
+                zip -q "$BITRISE_DEPLOY_DIR/cholpon-unsigned-ipa.zip" cholpon-unsigned.ipa
                 ls -la "$BITRISE_DEPLOY_DIR"
       - deploy-to-bitrise-io@2: {}
